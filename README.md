@@ -1,11 +1,13 @@
 # swap-distance-lean
 
-Lean 4 formalization of the tier-distance half of the swap-distance theorem from
+Lean 4 formalization of the swap-distance theorem from
 [HeywoodGeblomi/fbs-gyro-pipeline](https://github.com/HeywoodGeblomi/fbs-gyro-pipeline).
 
-The pipeline states the result in the README section "Min-swap line and the two targets"
+The pipeline states the tier-distance half in the README section "Min-swap line and the two targets"
 (PR [#3](https://github.com/HeywoodGeblomi/fbs-gyro-pipeline/pull/3), merge `2c48980`).
-This repository is milestone 1 of the formalization plan: lemmas L0–L6 only.
+The fairness half follows the informal argument in open PR
+[#4](https://github.com/HeywoodGeblomi/fbs-gyro-pipeline/pull/4), checked against the
+repository's own definitions of `Δ` and of a fair block.
 
 ## Theorem
 
@@ -21,7 +23,9 @@ d(p)   = |Inv(p)|
 ```
 
 `d(p)` is the Kendall distance from `rs` to `p`. An adjacent swap exchanges the
-entries in positions `k` and `k + 1`.
+entries in positions `k` and `k + 1`. Swap paths are lists of those positions,
+applied by `applySwaps` from `rs` and by `applyFrom` from an arbitrary ranking.
+There is no separate path type.
 
 For a tier function `f : Fin n → β` into a linear order,
 
@@ -42,25 +46,45 @@ The two pipeline targets are instances:
   When every layer is at least `1`, `V_f` is the README's `V_front`: pairs `rs` places
   with layer `> 1` before layer `1`.
 
-## Scope
+**Part B.** Attributes are compared strictly. A tie contributes to neither side:
+`sgn(x, y)` is `1`, `-1`, or `0`. `S(p)` is the sum of `sgn` over positions `i < j`,
+and `Δ(p) = |S(p)|`. Fairness is the two-sided condition `Δ(p) ≤ Δ*`, not the
+one-sided condition `S(p) ≤ Δ*`. One adjacent swap changes `S` by `-2`, `0`, or `+2`.
 
-Milestone 1 only. The statements are the plan's L0–L6, including the Kendall lemma
-that the adjacent-swap distance from `rs` to a single ranking `p` equals `d(p)`.
+`K* = (Δ0 - Δ* + 1) / 2` in `ℕ`, which is `⌈(Δ0 - Δ*)/2⌉` when `Δ0 ≥ Δ*` and `0`
+otherwise. The target `{Δ ≤ Δ*}` is non-empty if and only if it is reachable by
+swaps from `rs`, and that happens exactly when
 
-Not in this milestone:
+```text
+1 ≤ Δ*  ∨  Even (S(rs))
+```
 
-- **K\*** (plan L7–L13): `⌈(Δ0 − Δ*)/2⌉` as the minimum distance to the fairness
-  threshold, including attribute ties. The pipeline cites this from the Fair Bubble
-  Sort paper and does not prove it on `main`. Open PR
-  [#4](https://github.com/HeywoodGeblomi/fbs-gyro-pipeline/pull/4) records an informal
-  argument. This repository only evaluates the formula on the four small witnesses
-  below. It does not prove that the value is a minimum.
-- **Composition** (plan L14–L15): machine distance `|V_front| + K*` on `T_M`.
-- **L16**, the concrete Python loop, is out of scope.
+This hypothesis is necessary: an odd `S` has odd `Δ` at every ranking, so `Δ* = 0`
+is empty (`raw_target_empty_of_odd`). It is sufficient for Theorem A. It is also
+exactly the repository's parity adjustment. For `Δ* = max(D, Δ0 mod 2)`,
 
-`K*` is not identified with `|V_front|` or `|V_layers|`. The decide checks are the
-three smallest witnesses from the PR #4 table (`ψ = 9/10`, `rs` the identity, `x = y`),
-plus the `n = 3` chain's all-rows versus non-front split:
+- if `S(rs)` is even the disjunction holds outright;
+- if `S(rs)` is odd then `Δ0` is odd, so `Δ0 mod 2 = 1` and `Δ* ≥ 1`.
+
+Raw `D = 0` with odd `Δ0` is the case the adjustment exists to avoid. It is a
+counterexample to using the unadjusted threshold, not to Theorem A.
+
+**Theorem A.** Under that hypothesis, every fair ranking has `d ≥ K*`, and some
+fair ranking has `d = K*` together with an adjacent-swap path from `rs` of that
+length. So the minimum Kendall distance into `{Δ ≤ Δ*}` and the minimum adjacent-swap
+distance from `rs` into that set are both `K*`.
+
+**Composition.** On layers valued in `{1, 2, …}`, the non-front block is `{ℓ > 1}`.
+The combined target is front-first, and the block's own attribute imbalance meets
+`Δ ≤ Δ*` (absolute value, on the block, not on the full ranking). The minimum
+adjacent-swap distance from `rs` into that target is `|V_front| + K*`, where `K*`
+is computed from the block's own `Δ0`.
+
+`K*` is not a layer-pair count. The decide checks below are the three smallest
+witnesses from the PR #4 table (`ψ = 9/10`, `rs` the identity, `x = y`), plus the
+`n = 3` chain's all-rows versus non-front split. A separate check records the tie
+rule: at raw threshold `3`, attributes `(1,1,2,2)` have `K* = 1`, while the strict
+order `(1,2,3,4)` has `K* = 2`.
 
 | case | `K*` | `\|V_front\|` | `\|V_layers\|` | `\|V_layers\|` on non-front |
 |---|---:|---:|---:|---:|
@@ -79,8 +103,22 @@ plus the `n = 3` chain's all-rows versus non-front split:
 | L4 | `V_f ⊆ Inv(p)` for every `p ∈ T_f`, so `d(p) ≥ \|V_f\|` | Proved |
 | L5 | The key-sorted ranking is in `T_f` and has `Inv = V_f` | Proved |
 | L6 | Part A, then the `T_front` and `T_layers` instances | Proved |
+| L7 | An adjacent swap changes `S` by `-2 · sgn` of the swapped pair (a tie contributes `0`). Any swap path changes `S` by an even integer of absolute value at most twice its length, hence `Δ(rs) ≤ Δ(p) + 2 d(p)` | Proved |
+| L8 | `S` has the same parity at every ranking. `S = N↗ − N↘` | Proved |
+| L9 | `S > 0` gives a strict adjacent ascent, and `S < 0` gives a strict adjacent descent | Proved |
+| L10 | `K* = 0` iff `Δ0 ≤ Δ*`, and dropping `Δ` by `2` drops `K*` by `1` while `Δ ≥ 2` | Proved |
+| L11 | Every fair ranking has `d ≥ K*`. Feasibility is not required | Proved |
+| L12 | While `Δ > Δ*` and the feasibility hypothesis holds, some adjacent swap decreases `K*` by exactly `1`, and repeating it reaches a fair ranking in `K*` swaps | Proved |
+| L13 | Theorem A: minimum Kendall distance and minimum adjacent-swap distance into `{Δ ≤ Δ*}` both equal `K*` | Proved |
+| L14 | In a front-first ranking the cross inversions are `V_front`, and the block inversions are the Kendall distance of the induced block ranking | Proved |
+| L15 | The minimum adjacent-swap distance from `rs` into the combined target is `\|V_front\| + K*` | Proved |
 
-No lemma in this milestone is left open.
+The exact identity `S(rs) − S(p) = 2 · Σ sgn` over `Inv(p)` is not a separate theorem.
+L7's inequality is the path bound, which is what Theorem A uses. Constancy of
+`N↗ + N↘` is not a separate theorem either; L8 records the parity of `S`, which is
+the fact the feasibility hypothesis needs.
+
+No lemma is left open. L16, the concrete Python loop, stays out of scope.
 
 ## Build
 
@@ -93,5 +131,5 @@ lake exe cache get
 lake build
 ```
 
-CI builds the project and rejects an unfinished proof in `SwapDistance.lean` or
-`SwapDistance/`.
+CI builds the project and rejects an unfinished proof anywhere in `SwapDistance.lean`
+or `SwapDistance/`.
