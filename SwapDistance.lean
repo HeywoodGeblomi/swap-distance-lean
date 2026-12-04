@@ -4,3 +4,6 @@ public import SwapDistance.Basic
 public import SwapDistance.Adjacent
 public import SwapDistance.Tier
 public import SwapDistance.Examples
+public import SwapDistance.Attribute
+public import SwapDistance.KStar
+public import SwapDistance.Compose

@@ -4,8 +4,8 @@ L0 decide checks. The three smallest witnesses from the pipeline README
 where `K*` and the layer-pair counts disagree.
 
 `kStarOf` evaluates the definition `max(0, ⌈(Δ0 − Δ*)/2⌉)` with
-`Δ* = max(⌊(1 − 9/10)·C(m, 2)⌋, Δ0 mod 2)`. It does not prove that this number
-is a minimum. That is milestone 2 (L7–L13).
+`Δ* = max(⌊(1 − 9/10)·C(m, 2)⌋, Δ0 mod 2)` on the witness rows.
+The minimum itself is Theorem A in `SwapDistance/KStar.lean`.
 -/
 
 module

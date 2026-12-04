@@ -6,18 +6,18 @@ on:
 
 jobs:
   build:
-    name: lake build and milestone-1 proof check
+    name: lake build and proof check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Build
         uses: leanprover/lean-action@v1
-      - name: Fail if a milestone-1 file still has an unfinished proof
+      - name: Fail if a file still has an unfinished proof
         run: |
           set -euo pipefail
           if grep -RInE --include='*.lean' '(^|[^A-Za-z0-9_])(sorry|admit)([^A-Za-z0-9_]|$)' \
               SwapDistance SwapDistance.lean; then
-            echo "milestone 1 still contains an unfinished proof"
+            echo "the formalization still contains an unfinished proof"
             exit 1
           fi
-          echo "no unfinished proofs in milestone 1"
+          echo "no unfinished proofs"
