@@ -149,7 +149,10 @@ incomparable pairs with `ℓ u < ℓ v` that `σ` ranks `v` first.
 - `certified_projections`: if `σ` has no 231 sandwich, its repair `τs` is the unique
   nearest point of `L(P)`, lies between `σ` and `gate_layers σ`, has the same layer gate as
   `σ`, and `gate_front τs` is the gate of `T_front ∩ L(P)` for `σ`, with `τs` between them.
-  `thm3_front_witness` shows `gate_front σ` cannot replace `gate_front τs`.
+  It also says that `gate_front τs` is the gate and unique nearest point of `T_front ∩ L(P)`
+  for `τs`. `thm3_front_witness` rules out reading the front projection `π_FF(σ)` as the raw
+  front gate `gate_front σ` (in the witness that raw gate is not in `L(P)`); it does not refute
+  Theorem 3, which holds with `gate_front τs`.
 
 ## Lemma status
 

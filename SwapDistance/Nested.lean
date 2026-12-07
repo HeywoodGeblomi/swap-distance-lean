@@ -10,7 +10,8 @@ Nested gates and certified projections (local formalization of `lp-geometry` fin
 * Theorem 3 (`certified_projections`). If `σ` has no 231 sandwich for `P`, the nearest point
   of `L(P)` to `σ` is unique (the repair of `σ`), lies between `σ` and the layer gate of `σ`,
   has the same layer gate as `σ`, and its front gate is the unique nearest point of
-  `T_front ∩ L(P)` to `σ`, with the nearest point of `L(P)` between them.
+  `T_front ∩ L(P)` to `σ`, with the nearest point of `L(P)` between them, and the front gate
+  of `τs` is also the gate and unique nearest point of `T_front ∩ L(P)` for `τs`.
 -/
 
 module
@@ -333,8 +334,9 @@ theorem pareto_ff_gated_in_LP {d : ℕ} {α : Type*} [LinearOrder α]
 /-- **Theorem 3.** Let `P` be a strict partial order, `ℓ` compatible layers, and `σ` with no
 231 sandwich. Then the repair `τs` of `σ` is the unique nearest point of `L(P)`, it lies
 between `σ` and the layer gate of `σ`, it has the same layer gate as `σ`, and its front gate
-`g = gate_front(τs)` lies in `T_front ∩ L(P)`, is a gate of `T_front ∩ L(P)` for `σ` (so the
-unique nearest point there), and `τs` lies between `σ` and `g`. -/
+`g = gate_front(τs)` lies in `T_front ∩ L(P)`, is a gate of `T_front ∩ L(P)` both for `σ` and
+for `τs` (so the unique nearest point there from `σ` and from `τs`), and `τs` lies between `σ`
+and `g`. -/
 theorem certified_projections {P : Fin n → Fin n → Prop} [DecidableRel P]
     (hirr : ∀ u, ¬ P u u) (htrans : ∀ u v w, P u v → P v w → P u w)
     {ℓ : Fin n → ℕ} (hℓ : LayerCompat P ℓ) {σ : Equiv.Perm (Fin n)}
@@ -350,7 +352,11 @@ theorem certified_projections {P : Fin n → Fin n → Prop} [DecidableRel P]
       (∀ ρ, LinExt P ρ → InTier (frontKey ℓ) ρ →
         kdist σ ρ = kdist σ (gate (frontKey ℓ) τs) + kdist (gate (frontKey ℓ) τs) ρ) ∧
       (∀ ρ, LinExt P ρ → InTier (frontKey ℓ) ρ →
-        kdist σ ρ ≤ kdist σ (gate (frontKey ℓ) τs) → ρ = gate (frontKey ℓ) τs) := by
+        kdist σ ρ ≤ kdist σ (gate (frontKey ℓ) τs) → ρ = gate (frontKey ℓ) τs) ∧
+      (∀ ρ, LinExt P ρ → InTier (frontKey ℓ) ρ →
+        kdist τs ρ = kdist τs (gate (frontKey ℓ) τs) + kdist (gate (frontKey ℓ) τs) ρ) ∧
+      (∀ ρ, LinExt P ρ → InTier (frontKey ℓ) ρ →
+        kdist τs ρ ≤ kdist τs (gate (frontKey ℓ) τs) → ρ = gate (frontKey ℓ) τs) := by
   obtain ⟨τs, hτs, hk⟩ := tax_zero_of_no_sandwich231 hirr htrans hns
   have hord := repair_order_of_kdist_eq_broken hτs hk
   -- `τs` keeps `σ`'s order on `x, y` unless `y ≺ x`.
@@ -366,7 +372,11 @@ theorem certified_projections {P : Fin n → Fin n → Prop} [DecidableRel P]
     rcases lt_or_eq_of_le (hρF.le_of_lt hρxy) with h | h
     · exact Or.inl h
     · exact Or.inr ⟨h, hkeep x y hs fun hyx => lt_asymm hρxy (hρ y x hyx)⟩
-  refine ⟨τs, hτs, hord, hk, ⟨⟨τs, hτs, rfl⟩, ?_⟩, ?_, ?_, ?_, hgC, ?_, hgate, ?_⟩
+  have hgateT : ∀ ρ, LinExt P ρ → InTier (frontKey ℓ) ρ →
+      kdist τs ρ = kdist τs (gate (frontKey ℓ) τs) + kdist (gate (frontKey ℓ) τs) ρ :=
+    fun ρ _ hρF => (A_tier_gated (frontKey ℓ) τs).2.1 ρ hρF
+  refine ⟨τs, hτs, hord, hk, ⟨⟨τs, hτs, rfl⟩, ?_⟩, ?_, ?_, ?_, hgC, ?_, hgate, ?_, hgateT,
+    ?_⟩
   · rintro k ⟨τ, hτ, rfl⟩
     rw [hk]
     exact brokenLocks_le_kdist σ hτ
@@ -404,12 +414,18 @@ theorem certified_projections {P : Fin n → Fin n → Prop} [DecidableRel P]
     have h1 := hgate ρ hρ hρF
     have h0 : kdist (gate (frontKey ℓ) τs) ρ = 0 := by omega
     exact (kdist_eq_zero_iff.mp h0).symm
+  · intro ρ hρ hρF hle
+    have h1 := hgateT ρ hρ hρF
+    have h0 : kdist (gate (frontKey ℓ) τs) ρ = 0 := by omega
+    exact (kdist_eq_zero_iff.mp h0).symm
 
-/-! ### Why Theorem 3 uses `gate_front(τs)`, not `gate_front(σ)`
+/-! ### The front projection is `gate_front(τs)`, not the raw front gate `gate_front(σ)`
 
 `P` is the chain `0 ≺ 1 ≺ 2` with layers `1, 2, 3`, and `σ = 210` has no 231 sandwich. Its
-repair is `τs = 012`, while `gate_front(σ) = 021` keeps `σ`'s order on the non-front pair
-`{1, 2}`. So `τs` is not between `σ` and `gate_front(σ)`: `3 + 1 ≠ 2`. -/
+repair is `τs = 012`, while the raw front gate `gate_front(σ) = 021` keeps `σ`'s order on the
+non-front pair `{1, 2}`. So `τs` is not between `σ` and `gate_front(σ)` (`3 + 1 ≠ 2`), and
+`021` is not a linear extension of `P`: reading `π_FF(σ)` as the raw front gate
+`gate (frontKey ℓ) σ` is ruled out, while Theorem 3 holds with `gate (frontKey ℓ) τs`. -/
 
 /-- `σ = 210`. -/
 def σW : Equiv.Perm (Fin 3) := ⟨![2, 1, 0], ![2, 1, 0], by decide, by decide⟩
@@ -422,8 +438,9 @@ theorem thm3_front_witness :
     LinExt (fun u v : Fin 3 => u < v) 1 ∧
     kdist σW 1 = (brokenLocks (fun u v : Fin 3 => u < v) σW).card ∧
     gate (frontKey (fun i : Fin 3 => i.val + 1)) σW = gW ∧
-    kdist σW 1 + kdist 1 gW ≠ kdist σW gW := by
-  refine ⟨by unfold Sandwich231; decide, by decide, by decide, ?_, by decide⟩
+    kdist σW 1 + kdist 1 gW ≠ kdist σW gW ∧
+    ¬ LinExt (fun u v : Fin 3 => u < v) gW := by
+  refine ⟨by unfold Sandwich231; decide, by decide, by decide, ?_, by decide, by decide⟩
   apply eq_of_symm_lt_iff
   intro x y
   rw [gate_lt_iff]
