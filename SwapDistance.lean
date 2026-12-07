@@ -7,3 +7,4 @@ public import SwapDistance.Examples
 public import SwapDistance.Attribute
 public import SwapDistance.KStar
 public import SwapDistance.Compose
+public import SwapDistance.Gated
