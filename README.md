@@ -116,6 +116,19 @@ is the repository's `ℓ : Fin n → ℕ`, with layer `1` the front, placed firs
 | `layer_distance_decomp` | `d(σ, T_layers) = \|brokenLocks σ\| + \|buryingInv ℓ σ\|`, attained by the layer gate |
 | `LP_distance_sandwich` | `\|brokenLocks σ\| ≤ d(σ, L(P)) ≤ \|brokenLocks σ\| + \|buryingInv ℓ σ\|`, with `d(σ, L(P))` the least distance to a linear extension |
 | `layer_distance_of_lock_preserving` | If `σ ∈ L(P)`, `d(σ, gate_layers σ) = \|buryingInv ℓ σ\|` |
+| `tax_pos_iff_sandwich231`, `LP_distance_gt_broken_iff_sandwich231` | For locks that form a strict partial order (irreflexive, transitive): `d(σ, L(P)) > \|brokenLocks σ\|` iff `σ` has a 231 sandwich (positions `i < j < k`, `σ k ≺ σ i`, `σ j` incomparable to both), and `d(σ, L(P)) = \|brokenLocks σ\|` otherwise. The sandwich direction (`tax_pos_of_sandwich231`) needs no hypothesis. `B_witness_sandwich231`: the Theorem B witness is the sandwich |
+
+`SwapDistance/Pareto.lean` discharges the abstract hypotheses for concrete point sets
+`pts : Fin n → Fin d → α` (any linear order, e.g. `ℝ`), using fbs-gyro-pipeline's
+convention: lower is better, `Dominates q p` is `q ≤ p` in every column and `<` in one,
+identical points are incomparable. `domLock pts` is dominance and `peel pts` is the
+longest-chain depth, `peel v = 1 + max peel of v's dominators` (`peel_eq`).
+`peel_layerCompat` (dominance gives a strictly smaller layer), `peel_eq_one_iff` (layer
+`1` = undominated), `peel_eq_of_eq` (identical points share a layer),
+`exists_dominator_peel_pred`, and the corollaries `pareto_A_layers`, `pareto_A_front`,
+`pareto_B_convex`, `pareto_C`, `pareto_layer_distance_decomp`,
+`pareto_LP_distance_sandwich` and `pareto_tax_pos_iff_sandwich231` restate the results
+with every lock and layer hypothesis discharged.
 
 `brokenLocks σ` is the pairs `u ≺_P v` that `σ` ranks `v` first. `buryingInv ℓ σ` is the
 incomparable pairs with `ℓ u < ℓ v` that `σ` ranks `v` first.
