@@ -92,6 +92,34 @@ order `(1,2,3,4)` has `K* = 2`.
 | `n = 3`, layers `1,3,2` | 0 | 0 | 1 | 1 |
 | `n = 2`, layers `2,1` | 0 | 1 | 1 | 0 |
 
+## Gated and non-gated targets
+
+`SwapDistance/Gated.lean`. `kdist σ τ` is the Kendall distance between two rankings
+(`kdist 1 p = kendall p`, and `kdist σ τ = kendall (σ⁻¹ * τ)`), and it equals the
+adjacent-swap distance from `σ` to `τ` (`kdist_swapDistance`). `π` is *between* `σ`
+and `τ` when it keeps every relative order they agree on; that is exactly
+`d(σ,τ) = d(σ,π) + d(π,τ)` (`between_iff_kdist_add`), and every vertex of a geodesic
+is between its endpoints (`between_of_geodesic`).
+
+Locks are an arbitrary relation `lock u v` (`u ≺_P v`, `u` must come first; for the
+dominance poset, `u` dominates `v`). `L(P)` is `LinExt lock`. The layer function `ℓ`
+is the repository's `ℓ : Fin n → ℕ`, with layer `1` the front, placed first;
+`LayerCompat lock ℓ` is the hypothesis `u ≺_P v → ℓ u < ℓ v`, which peel layers satisfy.
+`T_front` is `InTier (frontKey ℓ)` and `T_layers` is `InTier ℓ`, as in Part A.
+
+| Theorem | Statement |
+|---|---|
+| `A_tier_gated` (`A_T_front`, `A_T_layers`) | For every block key `f` and every `σ`, the stable sort `gate f σ = σ * Tuple.sort (f ∘ σ)` lies in `T_f`, satisfies `d(σ,τ) = d(σ,π*) + d(π*,τ)` for all `τ ∈ T_f`, is the only ranking of `T_f` with that property, and `d(σ, T_f) = d(σ,π*) = \|crossInv f σ\|`, the cross-block pairs `σ` inverts. `gate f 1 = Tuple.sort f` |
+| `B_linExt_convex` | `L(P)` is geodesically convex: anything between two linear extensions, in particular every vertex of every geodesic, is a linear extension |
+| `B_LP_not_gated` | `n = 3`, `P = {1 ≺ 2}`, `σ = 231`: `123` and `312` are both at the minimum distance `2`, they are the only such points, `132` is at `3`, and no linear extension is a gate |
+| `C_lock_preserving_retraction` | If `σ ∈ L(P)`, then `gate_front σ ∈ L(P) ∩ T_front`, `gate_layers σ ∈ T_layers ⊆ L(P)`, and every geodesic from `σ` to either gate stays in `L(P)` |
+| `layer_distance_decomp` | `d(σ, T_layers) = \|brokenLocks σ\| + \|buryingInv ℓ σ\|`, attained by the layer gate |
+| `LP_distance_sandwich` | `\|brokenLocks σ\| ≤ d(σ, L(P)) ≤ \|brokenLocks σ\| + \|buryingInv ℓ σ\|`, with `d(σ, L(P))` the least distance to a linear extension |
+| `layer_distance_of_lock_preserving` | If `σ ∈ L(P)`, `d(σ, gate_layers σ) = \|buryingInv ℓ σ\|` |
+
+`brokenLocks σ` is the pairs `u ≺_P v` that `σ` ranks `v` first. `buryingInv ℓ σ` is the
+incomparable pairs with `ℓ u < ℓ v` that `σ` ranks `v` first.
+
 ## Lemma status
 
 | Lemma | Statement | Status |
