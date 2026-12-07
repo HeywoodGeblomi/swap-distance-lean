@@ -133,6 +133,24 @@ with every lock and layer hypothesis discharged.
 `brokenLocks σ` is the pairs `u ≺_P v` that `σ` ranks `v` first. `buryingInv ℓ σ` is the
 incomparable pairs with `ℓ u < ℓ v` that `σ` ranks `v` first.
 
+## Nested gates and certified projections
+
+`SwapDistance/Nested.lean`. `GatedIn A B`: every `σ ∈ A` has `π ∈ B` with
+`d(σ,τ) = d(σ,π) + d(π,τ)` for all `τ ∈ B`.
+
+- `nested_gated_iff`: for strict partial orders `P ⊆ Q`, `L(Q)` is gated in `L(P)` iff there
+  is no `u ≺_Q v` with `u ∥_P v` and a `w` that is `Q`-incomparable to both (`NewTriple`).
+  `nested_gate_repair` gives the gate: the repair of `σ` to `Q`, at distance
+  `|brokenLocks_Q σ|`. This characterization was not found in the sources checked.
+- `gated_in_Sn_iff_weakOrder`: `L(Q)` is gated in `S_n` iff `Q` is a weak order
+  (`u ≺ v → u ≺ w ∨ w ≺ v`). `B_not_gated_via_nested` recovers Theorem B.
+- `layer_gated_in_LP`, `ff_gated_in_LP` and their Pareto instances: `T_layers` and
+  `T_front ∩ L(P)` are gated in `L(P)` by the layer and front gates.
+- `certified_projections`: if `σ` has no 231 sandwich, its repair `τs` is the unique
+  nearest point of `L(P)`, lies between `σ` and `gate_layers σ`, has the same layer gate as
+  `σ`, and `gate_front τs` is the gate of `T_front ∩ L(P)` for `σ`, with `τs` between them.
+  `thm3_front_witness` shows `gate_front σ` cannot replace `gate_front τs`.
+
 ## Lemma status
 
 | Lemma | Statement | Status |

@@ -9,3 +9,4 @@ public import SwapDistance.KStar
 public import SwapDistance.Compose
 public import SwapDistance.Gated
 public import SwapDistance.Pareto
+public import SwapDistance.Nested
