@@ -537,6 +537,244 @@ theorem layer_distance_of_lock_preserving {ℓ : Fin n → ℕ} (hℓ : LayerCom
 
 end Locks
 
+/-! ### The 231 characterization of a positive lock-repair tax
+
+`Δtax(σ) = d(σ, L(P)) - BrokenLocks(σ)`. For a strict partial order of locks,
+`Δtax(σ) > 0` exactly when `σ` contains a 231 sandwich: positions `i < j < k` with
+`σ k ≺ σ i` and `σ j` incomparable to both. The sandwich direction needs no hypothesis
+on the locks. For the converse, the repaired order `repairRel` (σ's order with every
+broken lock flipped) is a strict total order when there is no sandwich, and its
+ranking differs from `σ` on exactly the broken locks. -/
+
+/-- A 231 sandwich: positions `i < j < k` with `σ k ≺ σ i`, and `σ j` incomparable to
+both `σ i` and `σ k`. -/
+def Sandwich231 (lock : Fin n → Fin n → Prop) (σ : Equiv.Perm (Fin n)) : Prop :=
+  ∃ i j k : Fin n, i < j ∧ j < k ∧ lock (σ k) (σ i) ∧
+    ¬ lock (σ i) (σ j) ∧ ¬ lock (σ j) (σ i) ∧ ¬ lock (σ j) (σ k) ∧ ¬ lock (σ k) (σ j)
+
+/-- `σ`'s order with every broken lock repaired: `x` comes before `y` when `σ` puts `x`
+first and `y ≺ x` fails, or `σ` puts `y` first but `x ≺ y`. -/
+def repairRel (lock : Fin n → Fin n → Prop) (σ : Equiv.Perm (Fin n)) (x y : Fin n) : Prop :=
+  (σ.symm x < σ.symm y ∧ ¬ lock y x) ∨ (σ.symm y < σ.symm x ∧ lock x y)
+
+instance (lock : Fin n → Fin n → Prop) [DecidableRel lock] (σ : Equiv.Perm (Fin n)) :
+    DecidableRel (repairRel lock σ) := fun x y => by
+  unfold repairRel
+  infer_instance
+
+section Tax
+
+variable {lock : Fin n → Fin n → Prop} [DecidableRel lock]
+
+lemma broken_map_subset_disagree (σ : Equiv.Perm (Fin n)) {τ : Equiv.Perm (Fin n)}
+    (hτ : LinExt lock τ) :
+    (brokenLocks lock σ).map (Equiv.prodComm (Fin n) (Fin n)).toEmbedding ⊆ disagree σ τ := by
+  rintro ⟨u, v⟩ hq
+  simp only [brokenLocks, Finset.mem_map_equiv, Equiv.prodComm_symm, Equiv.prodComm_apply,
+    Prod.swap_prod_mk, Finset.mem_filter, Finset.mem_univ, true_and] at hq
+  exact mem_disagree.mpr ⟨hq.2, hτ v u hq.1⟩
+
+lemma mem_broken_map {σ : Equiv.Perm (Fin n)} {u v : Fin n} :
+    (u, v) ∈ (brokenLocks lock σ).map (Equiv.prodComm (Fin n) (Fin n)).toEmbedding ↔
+      lock v u ∧ σ.symm u < σ.symm v := by
+  simp [brokenLocks]
+
+/-- A 231 sandwich forces a positive tax: every linear extension is strictly more than
+`BrokenLocks(σ)` away from `σ`. No hypothesis on the locks is needed. -/
+theorem tax_pos_of_sandwich231 {σ : Equiv.Perm (Fin n)} (hs : Sandwich231 lock σ)
+    {τ : Equiv.Perm (Fin n)} (hτ : LinExt lock τ) :
+    (brokenLocks lock σ).card < kdist σ τ := by
+  obtain ⟨i, j, k, hij, hjk, hca, -, hba, -, hcb⟩ := hs
+  have hsub := broken_map_subset_disagree σ hτ
+  have hne : τ.symm (σ i) ≠ τ.symm (σ j) := fun e => hij.ne (σ.injective (τ.symm.injective e))
+  have hτca := hτ _ _ hca
+  obtain ⟨q, hq, hqn⟩ : ∃ q ∈ disagree σ τ,
+      q ∉ (brokenLocks lock σ).map (Equiv.prodComm (Fin n) (Fin n)).toEmbedding := by
+    rcases lt_or_gt_of_ne hne with h | h
+    · refine ⟨(σ j, σ k), ?_, ?_⟩
+      · rw [mem_disagree]
+        simpa using ⟨hjk, hτca.trans h⟩
+      · rw [mem_broken_map]
+        exact fun h' => hcb h'.1
+    · refine ⟨(σ i, σ j), ?_, ?_⟩
+      · rw [mem_disagree]
+        simpa using ⟨hij, h⟩
+      · rw [mem_broken_map]
+        exact fun h' => hba h'.1
+  rw [← card_map_prodComm (brokenLocks lock σ), kdist]
+  exact Finset.card_lt_card ((Finset.ssubset_iff_of_subset hsub).2 ⟨q, hq, hqn⟩)
+
+omit [DecidableRel lock] in
+lemma repairRel_irrefl (σ : Equiv.Perm (Fin n)) (x : Fin n) : ¬ repairRel lock σ x x := by
+  rintro (⟨h, -⟩ | ⟨h, -⟩) <;> exact lt_irrefl _ h
+
+lemma repairRel_total (σ : Equiv.Perm (Fin n)) {x y : Fin n} (hxy : x ≠ y) :
+    repairRel lock σ x y ∨ repairRel lock σ y x := by
+  unfold repairRel
+  rcases lt_or_gt_of_ne (fun e => hxy (σ.symm.injective e)) with h | h
+  · by_cases hl : lock y x
+    · exact Or.inr (Or.inr ⟨h, hl⟩)
+    · exact Or.inl (Or.inl ⟨h, hl⟩)
+  · by_cases hl : lock x y
+    · exact Or.inl (Or.inr ⟨h, hl⟩)
+    · exact Or.inr (Or.inl ⟨h, hl⟩)
+
+lemma no_sandwich_items {σ : Equiv.Perm (Fin n)} (hns : ¬ Sandwich231 lock σ) :
+    ∀ a b c, σ.symm a < σ.symm b → σ.symm b < σ.symm c → lock c a →
+      lock a b ∨ lock b a ∨ lock b c ∨ lock c b := by
+  intro a b c hab hbc hca
+  by_contra h
+  simp only [not_or] at h
+  exact hns ⟨σ.symm a, σ.symm b, σ.symm c, hab, hbc, by simpa using hca,
+    by simpa using h.1, by simpa using h.2.1, by simpa using h.2.2.1, by simpa using h.2.2.2⟩
+
+omit [DecidableRel lock] in
+lemma repairRel_trans (htrans : ∀ u v w, lock u v → lock v w → lock u w)
+    {σ : Equiv.Perm (Fin n)}
+    (hS : ∀ a b c, σ.symm a < σ.symm b → σ.symm b < σ.symm c → lock c a →
+      lock a b ∨ lock b a ∨ lock b c ∨ lock c b)
+    {x y z : Fin n} (h1 : repairRel lock σ x y) (h2 : repairRel lock σ y z) :
+    repairRel lock σ x z := by
+  unfold repairRel at *
+  rcases h1 with ⟨hxy, nyx⟩ | ⟨hyx, lxy⟩ <;> rcases h2 with ⟨hyz, nzy⟩ | ⟨hzy, lyz⟩
+  · refine Or.inl ⟨hxy.trans hyz, fun lzx => ?_⟩
+    rcases hS x y z hxy hyz lzx with h | h | h | h
+    · exact nzy (htrans _ _ _ lzx h)
+    · exact nyx h
+    · exact nyx (htrans _ _ _ h lzx)
+    · exact nzy h
+  · rcases lt_trichotomy (σ.symm x) (σ.symm z) with hxz | hxz | hxz
+    · exact Or.inl ⟨hxz, fun lzx => nyx (htrans _ _ _ lyz lzx)⟩
+    · have := σ.symm.injective hxz
+      subst this
+      exact absurd lyz nyx
+    · refine Or.inr ⟨hxz, ?_⟩
+      rcases hS z x y hxz hxy lyz with h | h | h | h
+      · exact absurd (htrans _ _ _ lyz h) nyx
+      · exact h
+      · exact htrans _ _ _ h lyz
+      · exact absurd h nyx
+  · rcases lt_trichotomy (σ.symm x) (σ.symm z) with hxz | hxz | hxz
+    · exact Or.inl ⟨hxz, fun lzx => nzy (htrans _ _ _ lzx lxy)⟩
+    · have := σ.symm.injective hxz
+      subst this
+      exact absurd lxy nzy
+    · refine Or.inr ⟨hxz, ?_⟩
+      rcases hS y z x hyz hxz lxy with h | h | h | h
+      · exact htrans _ _ _ lxy h
+      · exact absurd h nzy
+      · exact absurd (htrans _ _ _ h lxy) nzy
+      · exact h
+  · exact Or.inr ⟨hzy.trans hyx, htrans _ _ _ lxy lyz⟩
+
+variable (lock) in
+/-- Position of `x` in the repaired order: the number of items repaired ahead of it. -/
+def repairRank (σ : Equiv.Perm (Fin n)) (x : Fin n) : Fin n :=
+  ⟨(Finset.univ.filter fun y => repairRel lock σ y x).card, by
+    have h : (Finset.univ.filter fun y => repairRel lock σ y x).card <
+        (Finset.univ : Finset (Fin n)).card :=
+      Finset.card_lt_card (Finset.filter_ssubset.2 ⟨x, Finset.mem_univ _, repairRel_irrefl (lock := lock) σ x⟩)
+    simpa using h⟩
+
+lemma repairRank_lt_iff (htrans : ∀ u v w, lock u v → lock v w → lock u w)
+    {σ : Equiv.Perm (Fin n)} (hns : ¬ Sandwich231 lock σ) (x y : Fin n) :
+    repairRank lock σ x < repairRank lock σ y ↔ repairRel lock σ x y := by
+  have hS := no_sandwich_items hns
+  have key : ∀ a b, repairRel lock σ a b → repairRank lock σ a < repairRank lock σ b := by
+    intro a b hab
+    rw [Fin.lt_def]
+    show (Finset.univ.filter fun y => repairRel lock σ y a).card <
+      (Finset.univ.filter fun y => repairRel lock σ y b).card
+    apply Finset.card_lt_card
+    refine (Finset.ssubset_iff_of_subset ?_).2 ⟨a, ?_, ?_⟩
+    · intro z hz
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hz ⊢
+      exact repairRel_trans htrans hS hz hab
+    · simpa using hab
+    · simpa using repairRel_irrefl (lock := lock) σ a
+  refine ⟨fun h => ?_, key x y⟩
+  by_cases hxy : x = y
+  · subst hxy
+    exact absurd h (lt_irrefl _)
+  · rcases repairRel_total (lock := lock) σ hxy with h' | h'
+    · exact h'
+    · exact absurd (key y x h') (lt_asymm h)
+
+lemma repairRank_injective (htrans : ∀ u v w, lock u v → lock v w → lock u w)
+    {σ : Equiv.Perm (Fin n)} (hns : ¬ Sandwich231 lock σ) :
+    Function.Injective (repairRank lock σ) := by
+  intro x y e
+  by_contra hxy
+  rcases repairRel_total (lock := lock) σ hxy with h | h
+  · exact (lt_irrefl (repairRank lock σ y)) (e ▸ (repairRank_lt_iff htrans hns x y).2 h)
+  · exact (lt_irrefl (repairRank lock σ x)) (e ▸ (repairRank_lt_iff htrans hns y x).2 h)
+
+/-- No 231 sandwich gives zero tax: some linear extension is exactly `BrokenLocks(σ)` away.
+Needs the locks to be a strict partial order (irreflexive and transitive). -/
+theorem tax_zero_of_no_sandwich231 (hirr : ∀ u, ¬ lock u u)
+    (htrans : ∀ u v w, lock u v → lock v w → lock u w)
+    {σ : Equiv.Perm (Fin n)} (hns : ¬ Sandwich231 lock σ) :
+    ∃ τ, LinExt lock τ ∧ kdist σ τ = (brokenLocks lock σ).card := by
+  let e : Fin n ≃ Fin n := Equiv.ofBijective (repairRank lock σ)
+    (Finite.injective_iff_bijective.mp (repairRank_injective htrans hns))
+  have hτ : ∀ x y, e.symm.symm x < e.symm.symm y ↔ repairRel lock σ x y := by
+    intro x y
+    simpa [e] using repairRank_lt_iff htrans hns x y
+  refine ⟨e.symm, ?_, ?_⟩
+  · intro u v huv
+    rw [hτ]
+    have huv' : u ≠ v := fun h => hirr u (h ▸ huv)
+    rcases lt_or_gt_of_ne (fun h => huv' (σ.symm.injective h)) with h | h
+    · exact Or.inl ⟨h, fun hvu => hirr u (htrans _ _ _ huv hvu)⟩
+    · exact Or.inr ⟨h, huv⟩
+  · rw [kdist, ← card_map_prodComm (brokenLocks lock σ)]
+    congr 1
+    ext ⟨u, v⟩
+    rw [mem_disagree, mem_broken_map, hτ]
+    unfold repairRel
+    constructor
+    · rintro ⟨h, ⟨h', -⟩ | ⟨-, hl⟩⟩
+      · exact absurd h' (lt_asymm h)
+      · exact ⟨hl, h⟩
+    · rintro ⟨hl, h⟩
+      exact ⟨h, Or.inr ⟨h, hl⟩⟩
+
+/-- **231 characterization.** For a strict partial order of locks, every linear
+extension is strictly more than `BrokenLocks(σ)` away from `σ` (positive tax) if and only
+if `σ` contains a 231 sandwich. -/
+theorem tax_pos_iff_sandwich231 (hirr : ∀ u, ¬ lock u u)
+    (htrans : ∀ u v w, lock u v → lock v w → lock u w) (σ : Equiv.Perm (Fin n)) :
+    (∀ τ, LinExt lock τ → (brokenLocks lock σ).card < kdist σ τ) ↔ Sandwich231 lock σ := by
+  constructor
+  · intro h
+    by_contra hns
+    obtain ⟨τ, hτ, hk⟩ := tax_zero_of_no_sandwich231 hirr htrans hns
+    exact absurd (h τ hτ) (by omega)
+  · intro hs τ hτ
+    exact tax_pos_of_sandwich231 hs hτ
+
+/-- **231 characterization, distance form.** If `m = d(σ, L(P))` (the least distance from
+`σ` to a linear extension), then `BrokenLocks(σ) < m` iff `σ` contains a 231 sandwich, and
+`m = BrokenLocks(σ)` otherwise. -/
+theorem LP_distance_gt_broken_iff_sandwich231 (hirr : ∀ u, ¬ lock u u)
+    (htrans : ∀ u v w, lock u v → lock v w → lock u w) (σ : Equiv.Perm (Fin n)) {m : ℕ}
+    (hm : IsLeast {k | ∃ τ, LinExt lock τ ∧ kdist σ τ = k} m) :
+    ((brokenLocks lock σ).card < m ↔ Sandwich231 lock σ) ∧
+    (¬ Sandwich231 lock σ → m = (brokenLocks lock σ).card) := by
+  obtain ⟨⟨τ0, hτ0, rfl⟩, hmin⟩ := hm
+  have hzero : ¬ Sandwich231 lock σ → kdist σ τ0 = (brokenLocks lock σ).card := by
+    intro hns
+    obtain ⟨τ, hτ, hk⟩ := tax_zero_of_no_sandwich231 hirr htrans hns
+    have h1 := hmin ⟨τ, hτ, hk⟩
+    have h2 := brokenLocks_le_kdist σ hτ0
+    omega
+  refine ⟨⟨fun h => ?_, fun hs => tax_pos_of_sandwich231 hs hτ0⟩, hzero⟩
+  by_contra hns
+  have := hzero hns
+  omega
+
+end Tax
+
 /-! ### Theorem B: `L(P)` is not gated -/
 
 /-- `P = {1 ≺ 2}` on three items, written 0-indexed: item `0` before item `1`. -/
@@ -584,5 +822,9 @@ theorem B_LP_not_gated :
     have c := kdist_comm (1 : Equiv.Perm (Fin 3)) π
     have m := (hall π hπ).1
     omega
+
+/-- The Theorem B witness is the canonical 231 sandwich (positions `0 < 1 < 2`). -/
+theorem B_witness_sandwich231 : Sandwich231 lockB σB :=
+  ⟨0, 1, 2, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
 
 end SwapDistance
