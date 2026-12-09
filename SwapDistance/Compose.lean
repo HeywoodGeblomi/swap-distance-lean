@@ -31,7 +31,7 @@ lemma occSet_card (ℓ : Fin n → ℕ) (p : Equiv.Perm (Fin n)) :
   have hmap : occSet ℓ p = (blockSet ℓ).map p.symm.toEmbedding := by
     ext t
     simp only [occSet, blockSet, Finset.mem_filter, Finset.mem_univ, true_and,
-      Finset.mem_map, Equiv.toEmbedding, RelEmbedding.coe_toEmbedding, Function.Embedding.coeFn_mk]
+      Finset.mem_map, Equiv.toEmbedding, Function.Embedding.coeFn_mk]
     constructor
     · intro h
       refine ⟨p t, ?_, by simp⟩
@@ -132,7 +132,7 @@ lemma induced_apply (ℓ : Fin n → ℕ) (p : Equiv.Perm (Fin n)) (t : Fin (blo
     induced ℓ p t =
       (blockIso ℓ).symm ⟨p (occIso ℓ p t), occItem_mem_block ℓ p t⟩ := by
   apply Fin.ext
-  simp only [induced, Fin.val_cast, blockIso, Finset.orderIsoOfFin_symm_apply, coe_occIso]
+  simp only [induced, blockIso, Finset.orderIsoOfFin_symm_apply, coe_occIso]
   rfl
 
 lemma blockPos_mem_occ (ℓ : Fin n → ℕ) (p : Equiv.Perm (Fin n)) (s : Fin (blockSet ℓ).card) :
@@ -151,7 +151,7 @@ lemma induced_symm_apply (ℓ : Fin n → ℕ) (p : Equiv.Perm (Fin n)) (s : Fin
         occItem_mem_block ℓ p _⟩ : blockSet ℓ) =
       blockIso ℓ s := by
     apply Subtype.ext
-    simp only [Subtype.coe_mk]
+    dsimp [Subtype.coe_mk]
     rw [OrderIso.apply_symm_apply]
     exact Equiv.apply_symm_apply p _
   rw [hsub]
@@ -174,7 +174,7 @@ def blockInversions (ℓ : Fin n → ℕ) (p : Equiv.Perm (Fin n)) : Finset (Fin
 lemma mem_blockInversions {ℓ : Fin n → ℕ} {p : Equiv.Perm (Fin n)} {i j : Fin n} :
     (i, j) ∈ blockInversions ℓ p ↔
       i < j ∧ p.symm j < p.symm i ∧ i ∈ blockSet ℓ ∧ j ∈ blockSet ℓ := by
-  simp only [blockInversions, mem_invSet, Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [blockInversions, mem_invSet, Finset.mem_filter]
   constructor
   · rintro ⟨⟨hij, hpos⟩, hi, hj⟩
     exact ⟨hij, hpos, hi, hj⟩
@@ -329,7 +329,7 @@ lemma frontFirst_suffix_block (ℓ : Fin n → ℕ) (p : Equiv.Perm (Fin n))
     intro s hs
     have hs' : s.val < n - (blockSet ℓ).card := by simpa using hs
     have hfront := frontFirst_block_position ℓ p hℓ hp hs'
-    simpa [zeros, hfront]
+    simp [zeros, hfront]
   have hnotprefix : t ∉ Finset.univ.filter fun s : Fin n => s.val < n - (blockSet ℓ).card := by
     simp
     omega
@@ -348,7 +348,7 @@ lemma frontFirst_suffix_block (ℓ : Fin n → ℕ) (p : Equiv.Perm (Fin n))
       Finset.mem_singleton] at hs
     rcases hs with hs | hs
     · exact hprefix (by simpa using hs)
-    · simpa [zeros, hs, h1]
+    · simp [zeros, hs, h1]
   have hfilter :
       (Finset.univ.filter fun s : Fin n => s.val < n - (blockSet ℓ).card).card =
         n - (blockSet ℓ).card := by

@@ -35,7 +35,7 @@ lemma sgnPair_swap {β : Type*} [LinearOrder β] (x y : β) : sgnPair y x = -sgn
   · by_cases hyx : y < x
     · simp [hxy, hyx]
     · have heq : x = y := le_antisymm (le_of_not_gt hyx) (le_of_not_gt hxy)
-      simp [hxy, hyx, heq]
+      simp [heq]
 
 lemma sgnPair_cases {β : Type*} [LinearOrder β] (x y : β) :
     sgnPair x y = 1 ∨ sgnPair x y = -1 ∨ sgnPair x y = 0 := by
@@ -117,7 +117,7 @@ lemma transport_involution (k : Fin (n - 1)) {q : Fin n × Fin n} (hq : q.1 < q.
   · have hgt : adjSwap k q.2 < adjSwap k q.1 :=
       lt_of_le_of_ne (le_of_not_gt hlt) hne.symm
     have hnot : ¬ q.2 < q.1 := not_lt_of_gt hq
-    simp [hlt, hgt, hnot, adjSwap_apply_apply]
+    simp [hlt, hnot, adjSwap_apply_apply]
 
 lemma transport_mem (k : Fin (n - 1)) {q : Fin n × Fin n} (hq : q ∈ strictPairs n) :
     transport k q ∈ strictPairs n :=
