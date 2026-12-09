@@ -10,3 +10,4 @@ public import SwapDistance.Compose
 public import SwapDistance.Gated
 public import SwapDistance.Pareto
 public import SwapDistance.Nested
+public import SwapDistance.OutDegree

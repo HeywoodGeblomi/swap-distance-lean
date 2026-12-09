@@ -155,6 +155,25 @@ incomparable pairs with `ℓ u < ℓ v` that `σ` ranks `v` first.
   front gate `gate_front σ` (in the witness that raw gate is not in `L(P)`); it does not refute
   Theorem 3, which holds with `gate_front τs`.
 
+## Out-degree certificate for 231 sandwiches
+
+`SwapDistance/OutDegree.lean`, the certificate of fbs-gyro-pipeline `fbs_gyro/lock_cert.py`
+(`certify`, PR #14). `lockTournament lock σ` orients a comparable pair along the lock (for
+points: dominator first) and an incomparable pair as `σ` orders it, as in `scores_brute`.
+`outDeg R u` is the number of `v` with `R u v`.
+
+- `tournament_trans_iff_scores` (Landau, transitive case): an irreflexive relation that is
+  total on distinct pairs is transitive iff its out-degrees are the multiset `{0, …, n − 1}`.
+  `rel_iff_outDeg_lt_of_injective`: then `u → v` iff `v` has the smaller out-degree.
+- `lockTournament_iff_repairRel`, `lockTournament_trans_iff_not_sandwich231`: for a strict
+  partial order the tournament is the repair `repairRel`, and it is transitive iff `σ` has no
+  231 sandwich (a sandwich at `i < j < k` is the 3-cycle `σ i → σ j → σ k → σ i`).
+- `not_sandwich231_iff_outDeg`, `not_sandwich231_iff_sorted_outDeg`: no 231 sandwich iff the
+  out-degrees are `{0, …, n − 1}` (as a multiset, and as the sorted list `List.range n`).
+- `outDeg_cert_LP_distance`, `pareto_outDeg_cert`: if `m = d(σ, L(P))`, the out-degrees are
+  `{0, …, n − 1}` iff `m = |brokenLocks σ|`; the Pareto version discharges the lock
+  hypotheses for a point set.
+
 ## Lemma status
 
 | Lemma | Statement | Status |
