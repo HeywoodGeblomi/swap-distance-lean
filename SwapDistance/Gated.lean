@@ -16,6 +16,10 @@ every relative order on which `σ` and `τ` agree; this is exactly
   either gate stays in `L(P)`.
 * Decomposition. `d(σ, T_layers) = BrokenLocks(σ) + BuryingInv(σ)`, and
   `BrokenLocks(σ) ≤ d(σ, L(P)) ≤ BrokenLocks(σ) + BuryingInv(σ)`.
+* 231 characterization and minimality. For strict partial orders, `d(σ, L(P)) > BrokenLocks(σ)`
+  iff `σ` has a 231 sandwich, and the sandwich is the unique inclusion-minimal obstruction:
+  none on at most two items, exactly the single-lock pattern `(v, w, u)` on three, and none
+  after deleting a position of a sandwich.
 -/
 
 module
@@ -826,5 +830,196 @@ theorem B_LP_not_gated :
 /-- The Theorem B witness is the canonical 231 sandwich (positions `0 < 1 < 2`). -/
 theorem B_witness_sandwich231 : Sandwich231 lockB σB :=
   ⟨0, 1, 2, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+
+/-! ### Minimality of the 231 obstruction
+
+Together with `tax_pos_iff_sandwich231`, the 3-element 231 sandwich is the unique
+inclusion-minimal obstruction to zero tax: no instance on at most two items has positive tax,
+on three items positive tax happens exactly at `σ = (v, w, u)` (one-line) for a single lock
+`u ≺ v` with `w` incomparable to both, and restricting a sandwich to a proper subset of its
+three positions leaves zero tax. -/
+
+section Minimal
+
+variable {lock : Fin n → Fin n → Prop} [DecidableRel lock]
+
+/-- A 231 sandwich needs three distinct positions, so there is none on at most two items. -/
+theorem not_sandwich231_of_le_two (hn : n ≤ 2) (lock : Fin n → Fin n → Prop)
+    (σ : Equiv.Perm (Fin n)) : ¬ Sandwich231 lock σ := by
+  rintro ⟨i, j, k, hij, hjk, -⟩
+  have := k.isLt
+  have : (i : ℕ) < j := hij
+  have : (j : ℕ) < k := hjk
+  omega
+
+/-- **No smaller obstruction.** On at most two items, every strict partial order of locks
+has zero tax at every `σ`: some linear extension is exactly `BrokenLocks(σ)` away. -/
+theorem tax_zero_of_le_two (hn : n ≤ 2) (hirr : ∀ u, ¬ lock u u)
+    (htrans : ∀ u v w, lock u v → lock v w → lock u w) (σ : Equiv.Perm (Fin n)) :
+    ∃ τ, LinExt lock τ ∧ kdist σ τ = (brokenLocks lock σ).card :=
+  tax_zero_of_no_sandwich231 hirr htrans (not_sandwich231_of_le_two hn lock σ)
+
+/-- **No smaller obstruction, distance form.** On at most two items,
+`d(σ, L(P)) = BrokenLocks(σ)`. -/
+theorem LP_distance_eq_broken_of_le_two (hn : n ≤ 2) (hirr : ∀ u, ¬ lock u u)
+    (htrans : ∀ u v w, lock u v → lock v w → lock u w) (σ : Equiv.Perm (Fin n)) {m : ℕ}
+    (hm : IsLeast {k | ∃ τ, LinExt lock τ ∧ kdist σ τ = k} m) :
+    m = (brokenLocks lock σ).card :=
+  (LP_distance_gt_broken_iff_sandwich231 hirr htrans σ hm).2
+    (not_sandwich231_of_le_two hn lock σ)
+
+/-- On three items a 231 sandwich sits at positions `0 < 1 < 2`: it is a lock `u ≺ v` with
+`w` incomparable to both and `σ = (v, w, u)` in one-line form. -/
+theorem sandwich231_fin3_iff (lock : Fin 3 → Fin 3 → Prop) (σ : Equiv.Perm (Fin 3)) :
+    Sandwich231 lock σ ↔ ∃ u v w : Fin 3, u ≠ v ∧ v ≠ w ∧ u ≠ w ∧ lock u v ∧
+      ¬ lock u w ∧ ¬ lock w u ∧ ¬ lock v w ∧ ¬ lock w v ∧
+      σ 0 = v ∧ σ 1 = w ∧ σ 2 = u := by
+  constructor
+  · rintro ⟨i, j, k, hij, hjk, hki, hij', hji, hjk', hkj⟩
+    have hi : i = 0 := by omega
+    have hj : j = 1 := by omega
+    have hk : k = 2 := by omega
+    subst hi hj hk
+    refine ⟨σ 2, σ 0, σ 1, ?_, ?_, ?_, hki, hkj, hjk', hij', hji, rfl, rfl, rfl⟩ <;>
+      exact fun e => absurd (σ.injective e) (by decide)
+  · rintro ⟨u, v, w, -, -, -, huv, huw, hwu, hvw, hwv, h0, h1, h2⟩
+    exact ⟨0, 1, 2, by decide, by decide, h2 ▸ h0 ▸ huv, h0 ▸ h1 ▸ hvw, h1 ▸ h0 ▸ hwv,
+      h1 ▸ h2 ▸ hwu, h2 ▸ h1 ▸ huw⟩
+
+/-- **Unique `n = 3` obstruction, every order.** For a strict partial order of locks on
+three items, `σ` has positive tax iff `σ = (v, w, u)` in one-line form for a lock `u ≺ v`
+and a `w` incomparable to both. -/
+theorem tax_pos_fin3_iff {lock : Fin 3 → Fin 3 → Prop} [DecidableRel lock]
+    (hirr : ∀ u, ¬ lock u u) (htrans : ∀ u v w, lock u v → lock v w → lock u w)
+    (σ : Equiv.Perm (Fin 3)) :
+    (∀ τ, LinExt lock τ → (brokenLocks lock σ).card < kdist σ τ) ↔
+      ∃ u v w : Fin 3, u ≠ v ∧ v ≠ w ∧ u ≠ w ∧ lock u v ∧
+        ¬ lock u w ∧ ¬ lock w u ∧ ¬ lock v w ∧ ¬ lock w v ∧
+        σ 0 = v ∧ σ 1 = w ∧ σ 2 = u := by
+  rw [tax_pos_iff_sandwich231 hirr htrans, sandwich231_fin3_iff]
+
+/-- **Which orders on three items have an obstruction.** A strict partial order of locks on
+three items has positive tax at some `σ` iff it has exactly one lock. In particular chains
+(three locks), orders with two locks, and the empty order have zero tax on all of `S_3`. -/
+theorem exists_tax_pos_fin3_iff {lock : Fin 3 → Fin 3 → Prop} [DecidableRel lock]
+    (hirr : ∀ u, ¬ lock u u) (htrans : ∀ u v w, lock u v → lock v w → lock u w) :
+    (∃ σ : Equiv.Perm (Fin 3), ∀ τ, LinExt lock τ → (brokenLocks lock σ).card < kdist σ τ) ↔
+      (Finset.univ.filter fun q : Fin 3 × Fin 3 => lock q.1 q.2).card = 1 := by
+  simp only [tax_pos_fin3_iff hirr htrans]
+  constructor
+  · rintro ⟨σ, u, v, w, huv, hvw, huw, hl, huw', hwu, hvw', hwv, -⟩
+    rw [Finset.card_eq_one]
+    refine ⟨(u, v), ?_⟩
+    ext ⟨a, b⟩
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
+      Prod.mk.injEq]
+    constructor
+    · intro hab
+      have cover : ∀ x : Fin 3, x = u ∨ x = v ∨ x = w :=
+        (by decide : ∀ u v w : Fin 3, u ≠ v → v ≠ w → u ≠ w → ∀ x, x = u ∨ x = v ∨ x = w)
+          u v w huv hvw huw
+      have hvu : ¬ lock v u := fun h => hirr u (htrans _ _ _ hl h)
+      rcases cover a with rfl | rfl | rfl <;> rcases cover b with rfl | rfl | rfl <;>
+        first
+        | exact ⟨rfl, rfl⟩
+        | exact absurd hab (hirr _)
+        | exact absurd hab ‹_›
+    · rintro ⟨rfl, rfl⟩
+      exact hl
+  · intro h
+    obtain ⟨⟨u, v⟩, hq⟩ := Finset.card_eq_one.mp h
+    have hmem : ∀ a b, lock a b ↔ a = u ∧ b = v := by
+      intro a b
+      have := congrArg (fun s => (a, b) ∈ s) hq
+      simpa using this
+    have huv : lock u v := (hmem u v).2 ⟨rfl, rfl⟩
+    have huv' : u ≠ v := fun e => hirr u (e ▸ huv)
+    obtain ⟨w, hwu, hwv⟩ : ∃ w : Fin 3, w ≠ u ∧ w ≠ v :=
+      (by decide : ∀ u v : Fin 3, u ≠ v → ∃ w : Fin 3, w ≠ u ∧ w ≠ v) u v huv'
+    obtain ⟨σ, h0, h1, h2⟩ : ∃ σ : Equiv.Perm (Fin 3), σ 0 = v ∧ σ 1 = w ∧ σ 2 = u :=
+      (by decide : ∀ u v w : Fin 3, u ≠ v → w ≠ u → w ≠ v →
+        ∃ σ : Equiv.Perm (Fin 3), σ 0 = v ∧ σ 1 = w ∧ σ 2 = u) u v w huv' hwu hwv
+    refine ⟨σ, u, v, w, huv', fun e => hwv e.symm, fun e => hwu e.symm, huv, ?_, ?_, ?_, ?_,
+      h0, h1, h2⟩ <;> rw [hmem] <;> rintro ⟨h, h'⟩
+    · exact hwv h'
+    · exact hwu h
+    · exact huv' h.symm
+    · exact hwu h
+
+/-- **Unique `n = 3` obstruction, Theorem B instance.** For `P = {1 ≺ 2}` on three items,
+`σ` has positive tax iff `σ = 231` (`σB`); the other five rankings have zero tax. -/
+theorem B_tax_pos_iff (σ : Equiv.Perm (Fin 3)) :
+    (∀ τ, LinExt lockB τ → (brokenLocks lockB σ).card < kdist σ τ) ↔ σ = σB := by
+  rw [tax_pos_iff_sandwich231 (by decide) (by decide)]
+  revert σ
+  unfold Sandwich231
+  decide
+
+/-- The five rankings other than `231` have zero tax for `P = {1 ≺ 2}`. -/
+theorem B_tax_zero_of_ne {σ : Equiv.Perm (Fin 3)} (h : σ ≠ σB) :
+    ∃ τ, LinExt lockB τ ∧ kdist σ τ = (brokenLocks lockB σ).card :=
+  tax_zero_of_no_sandwich231 (by decide) (by decide) fun hs =>
+    h ((B_tax_pos_iff σ).1 ((tax_pos_iff_sandwich231 (by decide) (by decide) σ).2 hs))
+
+/-- Restriction of locks to a sub-pattern. Along an order embedding of positions
+`e : Fin m ↪o Fin n`, the `a`-th kept position becomes item `a`, so the restricted ranking is
+the identity `1` and `a ≺ b` holds when `σ (e a) ≺ σ (e b)`. -/
+def restrictLock (lock : Fin n → Fin n → Prop) (σ : Equiv.Perm (Fin n)) {m : ℕ}
+    (e : Fin m ↪o Fin n) (a b : Fin m) : Prop :=
+  lock (σ (e a)) (σ (e b))
+
+instance (lock : Fin n → Fin n → Prop) [DecidableRel lock] (σ : Equiv.Perm (Fin n)) {m : ℕ}
+    (e : Fin m ↪o Fin n) : DecidableRel (restrictLock lock σ e) := fun a b => by
+  unfold restrictLock
+  infer_instance
+
+omit [DecidableRel lock] in
+lemma restrictLock_irrefl (hirr : ∀ u, ¬ lock u u) (σ : Equiv.Perm (Fin n)) {m : ℕ}
+    (e : Fin m ↪o Fin n) : ∀ a, ¬ restrictLock lock σ e a a :=
+  fun _ => hirr _
+
+omit [DecidableRel lock] in
+lemma restrictLock_trans (htrans : ∀ u v w, lock u v → lock v w → lock u w)
+    (σ : Equiv.Perm (Fin n)) {m : ℕ} (e : Fin m ↪o Fin n) :
+    ∀ a b c, restrictLock lock σ e a b → restrictLock lock σ e b c →
+      restrictLock lock σ e a c :=
+  fun _ _ _ => htrans _ _ _
+
+omit [DecidableRel lock] in
+/-- A sandwich in a restriction is a sandwich in the original. -/
+theorem sandwich231_of_restrict {σ : Equiv.Perm (Fin n)} {m : ℕ} (e : Fin m ↪o Fin n)
+    (hs : Sandwich231 (restrictLock lock σ e) 1) : Sandwich231 lock σ := by
+  obtain ⟨a, b, c, hab, hbc, h⟩ := hs
+  exact ⟨e a, e b, e c, e.lt_iff_lt.2 hab, e.lt_iff_lt.2 hbc, h⟩
+
+omit [DecidableRel lock] in
+/-- **The obstruction is a 3-element pattern.** `σ` has a 231 sandwich iff some restriction
+to three positions is itself a sandwich. -/
+theorem sandwich231_iff_exists_restrict (σ : Equiv.Perm (Fin n)) :
+    Sandwich231 lock σ ↔ ∃ e : Fin 3 ↪o Fin n, Sandwich231 (restrictLock lock σ e) 1 := by
+  refine ⟨fun hs => ?_, fun ⟨e, he⟩ => sandwich231_of_restrict e he⟩
+  obtain ⟨i, j, k, hij, hjk, h⟩ := hs
+  have hmono : StrictMono (![i, j, k] : Fin 3 → Fin n) := by
+    rw [Fin.strictMono_iff_lt_succ, Fin.forall_fin_two]
+    exact ⟨hij, hjk⟩
+  exact ⟨OrderEmbedding.ofStrictMono _ hmono, 0, 1, 2, by decide, by decide, h⟩
+
+/-- **Deletion minimality.** Restricting `(P, σ)` to any proper subset `S` of the positions
+`{i, j, k}` of a 231 sandwich (`S.orderEmbOfFin`) leaves a strict partial order with zero
+tax. (The restriction has at most two items, so the sandwich hypothesis is not used.) -/
+theorem restrict_sandwich231_tax_zero (hirr : ∀ u, ¬ lock u u)
+    (htrans : ∀ u v w, lock u v → lock v w → lock u w) (σ : Equiv.Perm (Fin n))
+    {i j k : Fin n} (_hs : i < j ∧ j < k ∧ lock (σ k) (σ i) ∧
+      ¬ lock (σ i) (σ j) ∧ ¬ lock (σ j) (σ i) ∧ ¬ lock (σ j) (σ k) ∧ ¬ lock (σ k) (σ j))
+    (S : Finset (Fin n)) (hS : S ⊂ {i, j, k}) :
+    ∃ τ, LinExt (restrictLock lock σ (S.orderEmbOfFin rfl)) τ ∧
+      kdist 1 τ = (brokenLocks (restrictLock lock σ (S.orderEmbOfFin rfl)) 1).card := by
+  have hcard : S.card ≤ 2 := by
+    have h1 := Finset.card_lt_card hS
+    have h2 := Finset.card_le_three (a := i) (b := j) (c := k)
+    omega
+  exact tax_zero_of_le_two hcard (restrictLock_irrefl hirr σ _) (restrictLock_trans htrans σ _) 1
+
+end Minimal
 
 end SwapDistance
