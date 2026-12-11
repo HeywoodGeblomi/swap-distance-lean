@@ -34,7 +34,7 @@ lemma Kstar_eq_zero_iff (Δ0 Δstar : ℕ) : Kstar Δ0 Δstar = 0 ↔ Δ0 ≤ Δ
   unfold Kstar
   omega
 
-lemma Kstar_pred (Δ0 Δstar : ℕ) (hgt : Δstar < Δ0) (h2 : 2 ≤ Δ0) :
+lemma Kstar_pred (Δ0 Δstar : ℕ) (hgt : Δstar < Δ0) (_h2 : 2 ≤ Δ0) :
     Kstar (Δ0 - 2) Δstar = Kstar Δ0 Δstar - 1 := by
   unfold Kstar
   omega
