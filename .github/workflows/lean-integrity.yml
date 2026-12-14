@@ -1,0 +1,16 @@
+name: lean-integrity
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  integrity:
+    uses: HeywoodGeblomi/sorry-detect/.github/workflows/lean-integrity.yml@36860cbfe0939c24a316155c95451b7c78084ead
+    with:
+      package: .
+      roots: SwapDistance
+      artifact-name: swap-distance-lean
