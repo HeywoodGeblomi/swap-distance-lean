@@ -194,13 +194,16 @@ points: dominator first) and an incomparable pair as `σ` orders it, as in `scor
 | L13 | Theorem A: minimum Kendall distance and minimum adjacent-swap distance into `{Δ ≤ Δ*}` both equal `K*` | Proved |
 | L14 | In a front-first ranking the cross inversions are `V_front`, and the block inversions are the Kendall distance of the induced block ranking | Proved |
 | L15 | The minimum adjacent-swap distance from `rs` into the combined target is `\|V_front\| + K*` | Proved |
+| L16 | The concrete Python loop: `gate_layer` and `layer_distance` in `fbs_gyro/layer_gate.py` of fbs-gyro-pipeline at `a3ea0d7` | Tested, not proved: for every `n ≤ 8` and every case of the key family below, `gate_layer(σ, f + 1)` equals Lean's `gate f σ`, `layer_distance` equals `\|crossInv f σ\|`, and the adjacent swaps that take `σ` to `gate_layer`'s output number `\|crossInv f σ\|` (see [Tests](#tests)) |
 
 The exact identity `S(rs) − S(p) = 2 · Σ sgn` over `Inv(p)` is not a separate theorem.
 L7's inequality is the path bound, which is what Theorem A uses. Constancy of
 `N↗ + N↘` is not a separate theorem either; L8 records the parity of `S`, which is
 the fact the feasibility hypothesis needs.
 
-No lemma is left open. L16, the concrete Python loop, stays out of scope.
+No lemma is left open. L16, the concrete Python loop, is not proved; it is covered by the
+exhaustive `n ≤ 8` differential test described under [Tests](#tests). The C++ fast path
+(`gate_layer_fast`, `layer_distance_fast`) is still out of scope.
 
 ## Build
 
@@ -213,5 +216,37 @@ lake exe cache get
 lake build
 ```
 
-CI builds the project and rejects an unfinished proof anywhere in `SwapDistance.lean`
-or `SwapDistance/`.
+CI builds the project and rejects an unfinished proof anywhere in `SwapDistance.lean`,
+`SwapDistance/` or `Test/`.
+
+## Tests
+
+Two exhaustive differential tests run in CI for every number of items `n ≤ 8`
+(`lake exe gate_diff_test`, source `Test/GateDiff.lean`; enumerations in
+`SwapDistance/Enum.lean`). Rankings are `Equiv.Perm (Fin n)`, 0-indexed, one-line, enumerated
+in lexicographic order.
+
+**Key family.** `gate` and `crossInv` read a key `f` only through the comparisons
+`f i < f j` and `f i = f j`, and every such pattern (a weak order; there are `1, 1, 3, 13, 75, 541,
+4683, 47293, 545835` of them for `n = 0..8`) has exactly one onto key `f : Fin n → Fin k`. The test
+uses (A) every ranking × every weak order with at most `B(n)` blocks, `B(n) = n` for `n ≤ 6` (so
+every pair), `B(7) = 3`, `B(8) = 2`; and (B) for `n = 7, 8`, every weak order × 8 rankings spread
+over the lexicographic order (including the identity and the reverse). That is 28,207,510 cases.
+
+1. **`gate f σ` against an independent spec.** The spec is a plain-array bucket pass (for each key
+   value ascending, the items of `σ` with that key in `σ`'s order). Per case: `gate f σ` equals
+   it; the output is a ranking, `f`-monotone and stable; `kdist σ (gate f σ)`, `|crossInv f σ|`,
+   a directly counted pair count, and a recounted Kendall distance all agree. For `n ≤ 5` a brute
+   force over all `n!` targets shows `gate f σ` is the *unique* nearest monotone ranking, at distance
+   `|crossInv f σ|`, and the gate is unchanged for the order type `ℤ` with keys `3k - 7`.
+2. **L16, the pipeline's Python loop against Lean.** `lake exe gate_diff_test --fixtures` streams the
+   same cases with Lean's `gate f σ` and `|crossInv f σ|`; `tests/l16_python_check.py` imports
+   `gate_layer` and `layer_distance` from `fbs_gyro/layer_gate.py` and asserts, with
+   `layer = f + 1`: (1) `gate_layer(σ, layer)` equals Lean's `gate f σ`; (2)
+   `layer_distance(σ, layer) = |crossInv f σ|`; (3) bubble-sorting `σ` into `gate_layer`'s output by
+   adjacent swaps takes `|crossInv f σ|` swaps (the pipeline has no loop that swaps adjacent
+   items to reach the gate, so this count is made by the test). CI checks out fbs-gyro-pipeline at
+   the pinned commit `a3ea0d736765fde445585aa24421f491f5727535` rather than vendoring a copy, and the
+   script refuses to run unless the checkout is at that commit.
+
+The C++ kernel (`gate_layer_fast`) and the rest of the pipeline are not tested here.
