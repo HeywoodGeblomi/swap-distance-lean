@@ -15,3 +15,9 @@ rev = "v4.35.0"
 
 [[lean_lib]]
 name = "SwapDistance"
+
+# Exhaustive n ≤ 8 test of `gate` against an independent spec (`lake exe gate_diff_test`).
+# Not a default target: CI runs it as its own step.
+[[lean_exe]]
+name = "gate_diff_test"
+root = "Test.GateDiff"

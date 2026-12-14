@@ -12,11 +12,37 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build
         uses: leanprover/lean-action@v1
+      - name: Gate differential test (Lean gate vs an independent spec, every n <= 8)
+        run: lake exe gate_diff_test
+      - name: Check out fbs-gyro-pipeline at the pinned commit (L16)
+        uses: actions/checkout@v4
+        with:
+          repository: HeywoodGeblomi/fbs-gyro-pipeline
+          ref: a3ea0d736765fde445585aa24421f491f5727535
+          path: .pin/fbs-gyro-pipeline
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy
+      - name: L16 differential test (pipeline's gate_layer and layer_distance vs Lean, every n <= 8)
+        env:
+          PIN_SHA: a3ea0d736765fde445585aa24421f491f5727535
+        run: |
+          set -euo pipefail
+          pids=()
+          for s in 0 1 2 3; do
+            lake exe gate_diff_test --fixtures --shard "$s/4" \
+              | python3 tests/l16_python_check.py --pin .pin/fbs-gyro-pipeline --expect-sha "$PIN_SHA" &
+            pids+=($!)
+          done
+          rc=0
+          for p in "${pids[@]}"; do wait "$p" || rc=1; done
+          exit $rc
       - name: Fail if a file still has an unfinished proof
         run: |
           set -euo pipefail
           if grep -RInE --include='*.lean' '(^|[^A-Za-z0-9_])(sorry|admit)([^A-Za-z0-9_]|$)' \
-              SwapDistance SwapDistance.lean; then
+              SwapDistance SwapDistance.lean Test; then
             echo "the formalization still contains an unfinished proof"
             exit 1
           fi
