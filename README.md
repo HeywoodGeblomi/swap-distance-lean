@@ -174,6 +174,32 @@ points: dominator first) and an incomparable pair as `σ` orders it, as in `scor
   `{0, …, n − 1}` iff `m = |brokenLocks σ|`; the Pareto version discharges the lock
   hypotheses for a point set.
 
+## Count formula for 231 triples
+
+`SwapDistance/CountFormula.lean`, the `n231` of `lock_cert.certify`:
+`n231 = n*(n-1)*(n-2)//6 - sum(s*(s-1)//2)` over the lock tournament's out-degrees `s`, documented
+there as the number of 231 triples and counted independently by `n231_brute`.
+
+- `cyclicTriples R`: the 3-element subsets of `Fin n` carrying a 3-cycle `a → b → c → a` of `R`.
+  `card_cyclicTriples_add_sum_choose_outDeg`, `card_cyclicTriples_eq`: for a tournament (total
+  on distinct pairs, asymmetric) `|cyclicTriples R| + Σ_u C(outDeg R u, 2) = C(n, 3)`, so
+  `|cyclicTriples R| = C(n, 3) − Σ_u C(outDeg R u, 2)`. A non-cyclic 3-set has exactly one vertex
+  beating the other two; the proof is a bijection with the pairs `(u, P)`, `P` a 2-subset of `u`'s
+  out-set.
+- `sandwich231Triples lock σ`: the position triples `(i, j, k)` with `i < j < k`, `σ k ≺ σ i` and
+  `σ j` incomparable to both, i.e. the witnesses of `Sandwich231` (`sandwich231_iff_nonempty`);
+  this is what `n231_brute` counts. `card_sandwich231Triples`: for a strict partial order,
+  `(i, j, k) ↦ {σ i, σ j, σ k}` is a bijection onto the cyclic 3-sets of `lockTournament lock σ`
+  (each cyclic 3-set is exactly one 231 triple).
+- `n231_count_formula`, `n231_eq_zero_iff_outDeg`, `pareto_n231_count_formula`: the number of 231
+  triples is `C(n, 3) − Σ_u C(s_u, 2)` (also stated additively, without truncated subtraction), and
+  it is `0` iff the out-degrees are `{0, …, n − 1}`; the Pareto version is for a point set with
+  dominance (lower is better, identical points incomparable).
+
+Scope: `α` is a `LinearOrder`, so float64 NaNs are excluded, as in `pareto_outDeg_cert`. The
+C++ kernel that computes the scores in `certify` (`tournament_scores`, `fbs_domcount.cpp`) is
+not covered; the formula is proved for the scores `scores_brute` computes.
+
 ## Lemma status
 
 | Lemma | Statement | Status |
