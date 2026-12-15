@@ -11,4 +11,5 @@ public import SwapDistance.Gated
 public import SwapDistance.Pareto
 public import SwapDistance.Nested
 public import SwapDistance.OutDegree
+public import SwapDistance.CountFormula
 public import SwapDistance.Enum
