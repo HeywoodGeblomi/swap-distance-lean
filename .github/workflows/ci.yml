@@ -24,20 +24,57 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install numpy
-      - name: L16 differential test (pipeline's gate_layer and layer_distance vs Lean, every n <= 8)
+      - name: Build the pinned pipeline's layer-gate fast library
+        run: |
+          if ! command -v g++ >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends g++
+          fi
+          make -C .pin/fbs-gyro-pipeline fbs_gyro/_lib/libfbs_layer_gate.so
+      - name: L16 differential test (Python and C++ fast gate vs Lean, every n <= 8)
+        timeout-minutes: 30
         env:
           PIN_SHA: a3ea0d736765fde445585aa24421f491f5727535
         run: |
           set -euo pipefail
+          # One limit per shard. 1200s is several times the cost of this family;
+          # a hang stops there. The inner --timeout prints the expiry; the outer
+          # timeout kills the pipeline if the checker is stuck inside a call.
+          logdir=$(mktemp -d)
           pids=()
           for s in 0 1 2 3; do
-            lake exe gate_diff_test --fixtures --shard "$s/4" \
-              | python3 tests/l16_python_check.py --pin .pin/fbs-gyro-pipeline --expect-sha "$PIN_SHA" &
+            timeout --kill-after=30s 1200s bash -c '
+              set -o pipefail
+              lake exe gate_diff_test --fixtures --shard "$1/4" \
+                | python3 tests/l16_python_check.py \
+                    --pin .pin/fbs-gyro-pipeline --expect-sha "$2" --timeout 1200
+            ' _ "$s" "$PIN_SHA" > "$logdir/shard-$s.out" 2> "$logdir/shard-$s.err" &
             pids+=($!)
           done
           rc=0
           for p in "${pids[@]}"; do wait "$p" || rc=1; done
-          exit $rc
+          cat "$logdir"/shard-*.out
+          cat "$logdir"/shard-*.err >&2
+          if [[ "$rc" -eq 0 ]]; then
+            python3 - "$logdir" << 'PY'
+          import pathlib, re, sys
+          logdir = pathlib.Path(sys.argv[1])
+          total = 0
+          for path in sorted(logdir.glob("shard-*.out")):
+              found = re.findall(r"^l16: (\d+) cases, (\d+) mismatches\b", path.read_text(), re.M)
+              if len(found) != 1:
+                  sys.exit(f"{path.name}: expected one summary line, got {len(found)}")
+              cases, mismatches = int(found[0][0]), int(found[0][1])
+              if mismatches:
+                  sys.exit(f"{path.name}: {mismatches} mismatches")
+              total += cases
+          # Family size from the README (every n <= 8, groups A and B).
+          expected = 28207510
+          if total != expected:
+              sys.exit(f"l16: {total} cases, expected {expected}")
+          print(f"l16: {total} cases across 4 shards")
+          PY
+          fi
+          exit "$rc"
       - name: Build the pipeline's C++ kernel (fbs_domcount.cpp -> libfbs_domcount.so) with its Makefile
         run: |
           set -euo pipefail

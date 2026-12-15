@@ -224,16 +224,16 @@ a differential test against `scores_brute`, not a proof.
 | L13 | Theorem A: minimum Kendall distance and minimum adjacent-swap distance into `{Δ ≤ Δ*}` both equal `K*` | Proved |
 | L14 | In a front-first ranking the cross inversions are `V_front`, and the block inversions are the Kendall distance of the induced block ranking | Proved |
 | L15 | The minimum adjacent-swap distance from `rs` into the combined target is `\|V_front\| + K*` | Proved |
-| L16 | The concrete Python loop: `gate_layer` and `layer_distance` in `fbs_gyro/layer_gate.py` of fbs-gyro-pipeline at `a3ea0d7` | Tested, not proved: for every `n ≤ 8` and every case of the key family below, `gate_layer(σ, f + 1)` equals Lean's `gate f σ`, `layer_distance` equals `\|crossInv f σ\|`, and the adjacent swaps that take `σ` to `gate_layer`'s output number `\|crossInv f σ\|` (see [Tests](#tests)) |
+| L16 | `gate_layer`, `layer_distance`, `gate_layer_fast`, and `layer_distance_fast` in `fbs_gyro/layer_gate.py` of fbs-gyro-pipeline at `a3ea0d7` (the fast pair is the C++ kernel `fbs_gyro/fast/csrc/fbs_layer_gate.cpp`) | Tested, not proved: for every `n ≤ 8` and every case of the key family below, both gates equal Lean's `gate f σ` and both distances equal `\|crossInv f σ\|`; the adjacent swaps that take `σ` to `gate_layer`'s output number `\|crossInv f σ\|` (see [Tests](#tests)) |
 
 The exact identity `S(rs) − S(p) = 2 · Σ sgn` over `Inv(p)` is not a separate theorem.
 L7's inequality is the path bound, which is what Theorem A uses. Constancy of
 `N↗ + N↘` is not a separate theorem either; L8 records the parity of `S`, which is
 the fact the feasibility hypothesis needs.
 
-No lemma is left open. L16, the concrete Python loop, is not proved; it is covered by the
-exhaustive `n ≤ 8` differential test described under [Tests](#tests). The C++ fast path
-(`gate_layer_fast`, `layer_distance_fast`) is still out of scope.
+No lemma is left open. L16, the pipeline gate (`gate_layer`, `layer_distance`, and the C++
+`gate_layer_fast` and `layer_distance_fast`), is not proved; it is covered by the exhaustive
+`n ≤ 8` differential test described under [Tests](#tests).
 
 ## Build
 
@@ -269,17 +269,22 @@ over the lexicographic order (including the identity and the reverse). That is 2
    a directly counted pair count, and a recounted Kendall distance all agree. For `n ≤ 5` a brute
    force over all `n!` targets shows `gate f σ` is the *unique* nearest monotone ranking, at distance
    `|crossInv f σ|`, and the gate is unchanged for the order type `ℤ` with keys `3k - 7`.
-2. **L16, the pipeline's Python loop against Lean.** `lake exe gate_diff_test --fixtures` streams the
-   same cases with Lean's `gate f σ` and `|crossInv f σ|`; `tests/l16_python_check.py` imports
-   `gate_layer` and `layer_distance` from `fbs_gyro/layer_gate.py` and asserts, with
-   `layer = f + 1`: (1) `gate_layer(σ, layer)` equals Lean's `gate f σ`; (2)
-   `layer_distance(σ, layer) = |crossInv f σ|`; (3) bubble-sorting `σ` into `gate_layer`'s output by
-   adjacent swaps takes `|crossInv f σ|` swaps (the pipeline has no loop that swaps adjacent
-   items to reach the gate, so this count is made by the test). CI checks out fbs-gyro-pipeline at
-   the pinned commit `a3ea0d736765fde445585aa24421f491f5727535` rather than vendoring a copy, and the
-   script refuses to run unless the checkout is at that commit.
-
-The C++ kernel (`gate_layer_fast`) of the L16 gate is not tested here.
+2. **L16, the pipeline's gate against Lean.** `lake exe gate_diff_test --fixtures` streams the
+   same cases with Lean's `gate f σ` and `|crossInv f σ|`. `tests/l16_python_check.py` imports
+   the four functions from `fbs_gyro/layer_gate.py` and, with `layer = f + 1`, checks
+   (1) `gate_layer(σ, layer)` equals Lean's `gate f σ`; (2) `layer_distance(σ, layer) = |crossInv f σ|`;
+   (3) bubble-sorting `σ` into `gate_layer`'s output by adjacent swaps takes `|crossInv f σ|` swaps
+   (the pipeline has no loop that swaps adjacent items to reach the gate, so this count is made by
+   the test); (4) `gate_layer_fast(σ, layer)` equals Lean's `gate f σ`; (5)
+   `layer_distance_fast(σ, layer) = |crossInv f σ|`. The fast pair is the C++ kernel
+   `fbs_gate_layer` / `fbs_layer_distance` in `fbs_gyro/fast/csrc/fbs_layer_gate.cpp`. CI checks out
+   fbs-gyro-pipeline at the pinned commit `a3ea0d736765fde445585aa24421f491f5727535` rather than
+   vendoring a copy, builds only `fbs_gyro/_lib/libfbs_layer_gate.so` with that repo's Makefile
+   (`make fbs_gyro/_lib/libfbs_layer_gate.so`), and the script refuses to run unless the checkout is
+   at that commit. Each of the four shard runs stops if it is still going after 1200 seconds.
+   Fixture arrays are concatenated digits. Every entry for `n ≤ 8` is one digit, and the checker
+   accepts a field only when its length is `n`. An entry `≥ 10` (`n ≥ 11` for this 0-indexed family)
+   cannot be recovered from that concatenation; `digits` in `Test/GateDiff.lean` is unchanged.
 
 Two more tests run in CI against the same pinned checkout (`n231_common.py` holds the pin check
 and the seeded point sets: integer coordinates in `[0, h)` with `h` from 1 to 50, 1–4 dimensions,
@@ -299,3 +304,5 @@ repeated rows, rankings that are random or a linear extension of dominance):
    `scores_brute`, `broken_brute` and the formula on 3850 point sets (`n ≤ 12`, `13–70`, `71–400`; the
    kernel's recursive path needs more than 48 distinct points). Without a C++ compiler the tests are
    skipped, and CI sets `N231_REQUIRE=1` so a skip there is a failure.
+
+The rest of the pipeline is not tested here.
