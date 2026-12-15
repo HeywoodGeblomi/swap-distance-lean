@@ -75,6 +75,22 @@ jobs:
           PY
           fi
           exit "$rc"
+      - name: Build the pipeline's C++ kernel (fbs_domcount.cpp -> libfbs_domcount.so) with its Makefile
+        run: |
+          set -euo pipefail
+          (command -v g++ && command -v make) >/dev/null || sudo apt-get install -y g++ make
+          g++ --version | head -1
+          make -C .pin/fbs-gyro-pipeline fbs_gyro/_lib/libfbs_domcount.so
+          ls -l .pin/fbs-gyro-pipeline/fbs_gyro/_lib/libfbs_domcount.so
+      - name: n231 cross-check and C++ kernel differential test (lock_cert.py and fbs_domcount.cpp at the pin)
+        env:
+          PIN_SHA: a3ea0d736765fde445585aa24421f491f5727535
+          FBS_PIN: .pin/fbs-gyro-pipeline
+          N231_REQUIRE: "1"
+        run: |
+          set -euo pipefail
+          python -m pip install pytest
+          python -m pytest -q -s -rs tests/n231_crosscheck.py tests/cpp_kernel_check.py
       - name: Fail if a file still has an unfinished proof
         run: |
           set -euo pipefail
