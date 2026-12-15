@@ -3,3 +3,6 @@
 *.olean
 *.ilean
 /lake-packages/
+/.pin/
+__pycache__/
+.pytest_cache/
