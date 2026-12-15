@@ -196,9 +196,13 @@ there as the number of 231 triples and counted independently by `n231_brute`.
   it is `0` iff the out-degrees are `{0, …, n − 1}`; the Pareto version is for a point set with
   dominance (lower is better, identical points incomparable).
 
-Scope: `α` is a `LinearOrder`, so float64 NaNs are excluded, as in `pareto_outDeg_cert`. The
-C++ kernel that computes the scores in `certify` (`tournament_scores`, `fbs_domcount.cpp`) is
-not covered; the formula is proved for the scores `scores_brute` computes.
+Scope: `α` is a `LinearOrder`, so float64 NaNs are excluded, as in `pareto_outDeg_cert`. The formula is
+proved for the scores `scores_brute` computes. Two tests in CI (see [Tests](#tests)) link it to the
+pipeline at `a3ea0d7`: `tests/n231_crosscheck.py` re-runs the cross-check of the formula and of a
+pure-Python count of the triples against `lock_cert.py` (`scores_brute`, `n231_brute`, `certify`),
+and `tests/cpp_kernel_check.py` compares the C++ kernel behind `certify`
+(`tournament_scores`, `fbs_domcount.cpp`) with `scores_brute`. The kernel is **Tested, not proved**:
+a differential test against `scores_brute`, not a proof.
 
 ## Lemma status
 
@@ -275,4 +279,23 @@ over the lexicographic order (including the identity and the reverse). That is 2
    the pinned commit `a3ea0d736765fde445585aa24421f491f5727535` rather than vendoring a copy, and the
    script refuses to run unless the checkout is at that commit.
 
-The C++ kernel (`gate_layer_fast`) and the rest of the pipeline are not tested here.
+The C++ kernel (`gate_layer_fast`) of the L16 gate is not tested here.
+
+Two more tests run in CI against the same pinned checkout (`n231_common.py` holds the pin check
+and the seeded point sets: integer coordinates in `[0, h)` with `h` from 1 to 50, 1–4 dimensions,
+repeated rows, rankings that are random or a linear extension of dominance):
+
+3. **`n231`, `tests/n231_crosscheck.py`** (seed 231). For 6000 cases with `n ≤ 12`: a pure-Python count
+   that mirrors `sandwich231Triples` (positions `i < j < k`, `σ k` dominates `σ i`, `σ j` incomparable
+   to both; Pareto dominance, identical points incomparable) equals `C(n,3) − Σ C(s_u, 2)` for
+   `s = scores_brute`, equals `n231_brute`, and a pure-Python tournament has the out-degrees of
+   `scores_brute`. For 3000 more cases it equals `certify(...)["n231"]`, `certified` is `n231 == 0`,
+   and `broken` is `broken_brute`.
+4. **The C++ kernel, `tests/cpp_kernel_check.py`** (seed 20231). CI builds
+   `fbs_gyro/_lib/libfbs_domcount.so` from `fbs_gyro/fast/csrc/fbs_domcount.cpp` with the pipeline's
+   own `make` rule (`g++ -O3 -std=c++17 -fPIC -fvisibility=hidden -shared`), which `lock_cert` loads
+   with `ctypes`. It checks `count_le` (the exported `fbs_count_le`) against a numpy weak-dominance
+   count on 1500 random rank matrices, and `tournament_scores`, `broken_locks` and `certify` against
+   `scores_brute`, `broken_brute` and the formula on 3850 point sets (`n ≤ 12`, `13–70`, `71–400`; the
+   kernel's recursive path needs more than 48 distinct points). Without a C++ compiler the tests are
+   skipped, and CI sets `N231_REQUIRE=1` so a skip there is a failure.
