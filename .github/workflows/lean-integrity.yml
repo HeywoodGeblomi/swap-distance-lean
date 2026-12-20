@@ -9,8 +9,9 @@ permissions:
 
 jobs:
   integrity:
-    uses: HeywoodGeblomi/sorry-detect/.github/workflows/lean-integrity.yml@36860cbfe0939c24a316155c95451b7c78084ead
+    uses: HeywoodGeblomi/sorry-detect/.github/workflows/lean-integrity.yml@0477ccc723d74e7de989f0561eabe9b8700f9efd
     with:
       package: .
       roots: SwapDistance
       artifact-name: swap-distance-lean
+      c5: leanchecker
