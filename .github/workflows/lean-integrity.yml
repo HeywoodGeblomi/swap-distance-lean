@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   integrity:
-    uses: HeywoodGeblomi/sorry-detect/.github/workflows/lean-integrity.yml@0477ccc723d74e7de989f0561eabe9b8700f9efd
+    uses: HeywoodGeblomi/sorry-detect/.github/workflows/lean-integrity.yml@80a287772f996eef961200c33584f560fc0dbf55 # 80a2877
     with:
       package: .
       roots: SwapDistance
