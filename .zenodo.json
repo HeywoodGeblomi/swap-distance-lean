@@ -1,0 +1,29 @@
+{
+  "upload_type": "software",
+  "title": "swap-distance-lean: Lean 4 formalization of the swap-distance theorem (minimum adjacent swaps into tier, fairness, and lock targets)",
+  "description": "<p>A Lean 4 + Mathlib formalization of the swap-distance theorem from HeywoodGeblomi/fbs-gyro-pipeline. Rankings are permutations of Fin n, d is the Kendall distance, and moves are adjacent swaps.</p><p>Part A: for every tier function f, the minimum Kendall distance and the minimum number of adjacent swaps from the reference ranking into the tier target T_f both equal |V_f|, and the stable sort by (f i, i) is the unique closest ranking. Theorem A: under the feasibility hypothesis 1 &le; &Delta;* or Even (S(rs)), the minimum distance into the two-sided fairness target {&Delta; &le; &Delta;*} is K* = (&Delta;0 &minus; &Delta;* + 1) / 2. Composition: the minimum adjacent-swap distance into the front-first combined target is |V_front| + K*.</p><p>Later modules prove the gated versus non-gated split (Theorems A&ndash;C: tier targets are gated by the stable sort, the linear extensions L(P) are geodesically convex but not gated, and geodesics from a linear extension to the front and layer gates stay in L(P)), the layer-distance decomposition d(&sigma;, T_layers) = |brokenLocks &sigma;| + |buryingInv &ell; &sigma;|, and the sandwich |brokenLocks &sigma;| &le; d(&sigma;, L(P)) &le; |brokenLocks &sigma;| + |buryingInv &ell; &sigma;|. The distance to L(P) exceeds |brokenLocks &sigma;| exactly when &sigma; has a 231 sandwich, and the 231 sandwich is the unique inclusion-minimal obstruction. Nested gates: for strict partial orders P &sube; Q, L(Q) is gated in L(P) iff there is no new triple, and L(Q) is gated in S_n iff Q is a weak order. An out-degree certificate and the count formula (number of 231 triples = C(n,3) &minus; &Sigma; C(s_u, 2)) are proved, and the lock and layer hypotheses are discharged for concrete Pareto point sets.</p><p>Verification: the lean-integrity gate passed on b03b7f8 with 666 declarations checked; every declaration depends only on propext, Classical.choice and Quot.sound, with no sorry and no extra axioms.</p><p>Scope: L16, the pipeline's own layer gate (including its C++ fast gate), is tested, not proved, by an exhaustive differential test of 28,207,510 cases for n &le; 8. The C++ kernel behind lock_cert.certify is tested, not proved. The rest of the pipeline is not tested here.</p><p>Version 1.4.1 is a packaging release. It adds a technical one-pager as a PDF and a 300 DPI PNG, plus this metadata. The Lean sources are unchanged from v1.4. The earlier v1.4 GitHub Release has no attached assets.</p>",
+  "creators": [
+    {
+      "name": "Geblomi, Heywood"
+    }
+  ],
+  "license": "apache-2.0",
+  "keywords": [
+    "Lean 4",
+    "Mathlib",
+    "formal verification",
+    "Kendall tau distance",
+    "adjacent swaps",
+    "swap distance",
+    "linear extensions",
+    "Pareto layers",
+    "axiom audit"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/HeywoodGeblomi/swap-distance-lean",
+      "relation": "isSupplementTo"
+    }
+  ],
+  "version": "v1.4.1"
+}
